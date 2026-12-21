@@ -1,0 +1,28 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test menu controls and idle sleep
+        run: make test
+      - name: Build and sign the app
+        run: make package
+      - name: Verify the packaged app
+        working-directory: .build
+        run: |
+          shasum -a 256 -c *.zip.sha256
+          ditto -x -k Keep-Awake-macOS-*.zip "$RUNNER_TEMP/unpacked"
+          codesign --verify --strict --verbose "$RUNNER_TEMP/unpacked/Keep Awake.app"
